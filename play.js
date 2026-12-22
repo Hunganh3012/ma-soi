@@ -128,3 +128,17 @@ ACT.home = () => { gmenu = false; goHome(); };
 // vai được ẩn sẵn, quản trò bấm con mắt khi cần xem
 ACT.begin = () => { beginPlay(); peek = false; gtab = 'run'; intro = ''; };
 render();
+
+/* thanh điều hướng dưới cho các màn ngoài ván */
+const MAIN_TABS = [['home', I.home, 'Trang chủ'], ['rules', I.book, 'Vai trò'], ['tables', I.table, 'Bàn chơi'], ['allhistory', I.clock, 'Lịch sử']];
+const mainNav = () => {
+  const on = overlay === 'history' ? 'allhistory' : ['presets', 'backup'].includes(overlay) ? 'home' : overlay;
+  return `<nav class="nav">${MAIN_TABS.map(([k, ico, t]) => btn('tab', svg(ico) + t, on === k ? 'on' : '', k)).join('')}</nav>`;
+};
+for (const k of ['home', 'rules', 'tables', 'allhistory', 'history', 'presets', 'backup']) {
+  const view = OVER[k];
+  // mở từ giữa ván thì chỉ có nút quay lại, không hiện thanh này
+  OVER[k] = () => view() + (overlay === 'home' || from ? mainNav() : '');
+}
+ACT.tab = k => { overlay = k; from = k === 'home' ? null : 'home'; q = team = ''; edit = null; scrollTo(0, 0); };
+render();
