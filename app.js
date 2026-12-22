@@ -278,7 +278,7 @@ const picker = (a, sel, filter = () => true, v2 = '') =>
     btn(a, nm(i) + (peek ? ` ${ROLES[P(i).role].e}` : ''), 'pick' + ([].concat(sel).includes(i) ? ' on' : ''), v2 + i)).join('')}</div>`;
 
 const tool = (a, ico, label, v = '', off = false) => btn(a, `<i>${ico}</i>${label}`, 'ghost', v, off);
-const bar = () => `<nav class="bar">${tool('undo', '↩️', 'Quay lại', '', !hist.length)}${tool('peek', peek ? '🙈' : '👁️', peek ? 'Ẩn vai' : 'Hiện vai')}
+const bar = () => `${btn('home', '⌂ Trang chủ', 'ghost')}<nav class="bar">${tool('undo', '↩️', 'Quay lại', '', !hist.length)}${tool('peek', peek ? '🙈' : '👁️', peek ? 'Ẩn vai' : 'Hiện vai')}
   ${tool('open', '🪑', 'Bàn', 'tables')}${tool('open', '👥', 'Người', 'board')}${tool('open', '📖', 'Luật', 'rules')}${tool('quit', '✖️', 'Ván mới')}</nav>`;
 
 const MARKS = {mute:'🤐 câm', exile:'👵 rời làng', raven:'🐦‍⬛ +2 phiếu', mummy:'⚱️ theo Xác Ướp', vamp:'🧛 bị đánh dấu', bride:'🦇 cô dâu', brain:'🧠 mất não', cult:'🛐 giáo phái', charm:'🎶 bị thôi miên', blob:'🫠 bị nuốt', bless:'✝️ được phước'};
@@ -410,7 +410,7 @@ const SCREENS = {
   deck() {
     const c = S.counts, v = villagers(), w = PACK.reduce((s, k) => s + c[k], 0), bad = v < 0 || w < 1 || w * 2 >= S.names.length;
     const picked = Object.keys(ROLES).filter(k => k !== 'dan' && c[k]);
-    return `<h1>2. Chọn bộ vai</h1>
+    return `${wizHead(2)}
       <div class="card sticky"><div class="stats">
         <div><b>${S.names.length}</b><small>người</small></div><div><b class="t-s">${w}</b><small>Sói</small></div>
         <div><b class="${v < 0 ? 'bad' : ''}">${v}</b><small>Dân thường</small></div><div><b>${balance() > 0 ? '+' : ''}${balance()}</b><small>cân bằng</small></div></div>
@@ -424,9 +424,8 @@ const SCREENS = {
       ${grouped(Object.keys(ROLES).filter(k => k !== 'dan' && match(k)), k => `<div class="role ${c[k] ? 'on' : ''}"><div class="rh">${head(k)}
         <span class="stepper">${btn('dec', '−', '', k, !c[k])}<b>${c[k]}</b>${btn('inc', '+', '', k, c[k] >= (MANY[k] || 1))}</span></div><p>${ROLES[k].d}</p>${c[k] ? btn('swapopen', swap === k ? 'Đóng gợi ý' : '⇄ Gợi ý vai thay thế', 'ghost wide swapbtn', k) + (swap === k ? swapList(c, k) : '') : ''}</div>`)}
       ${bad ? '<p class="bad">Cần ít nhất 1 Sói, Sói phải ít hơn nửa số người, và số vai không vượt số người.</p>' : ''}
-      ${btn('random', '🎲 Không có bài: random vai, chuyền máy xem', 'main', '', bad)}
-      ${btn('manual', '✍️ Đã có bài: tự điền vai từng người', 'main', '', bad)}
-      ${btn('back', '← Sửa người chơi', 'ghost', 'players')}`;
+      ${btn('psave', '☆ Lưu bộ vai này', 'ghost wide')}
+      <div class="dock">${btn('toConfirm', 'Tiếp tục: xác nhận →', 'main', '', bad)}</div>`;
   },
   reveal() {
     const i = S.ri;
@@ -499,8 +498,7 @@ function stopTimer() { clearInterval(timer); timer = null; left = 0; }
 let lastView = '';
 function render() {
   const focus = document.activeElement?.id;
-  app.innerHTML = (overlay ? OVER[overlay]() : SCREENS[S.phase]()) +
-    (!overlay && hist.length && ['players', 'deck', 'assign'].includes(S.phase) ? btn('undo', '↩ Quay lại', 'fab') : '');
+  app.innerHTML = overlay ? OVER[overlay]() : SCREENS[S.phase]();
   if (focus === 'q') { const el = document.getElementById('q'); if (el) { el.focus(); el.setSelectionRange(q.length, q.length); } }
   const view = [overlay, S.phase, S.step, S.ri, shown].join();
   if (view !== lastView) { scrollTo(0, 0); lastView = view; fxEnter(app, overlay ? 'night' : S.phase, shown && !overlay); }
@@ -530,7 +528,7 @@ const ACT = {
   topen(id) { const t = T.list.find(x => x.id === String(id)); if (!t || t.id === T.cur) return; park(); openTable(t); },
   tnew() {
     let n = T.list.length + 1; while (T.list.some(t => t.name === 'Bàn ' + n)) n++;
-    const t = {id:newId(), name:document.getElementById('tname').value.trim() || 'Bàn ' + n};
+    const t = {id:newId(), name:document.getElementById('tname')?.value.trim() || 'Bàn ' + n};
     park(); T.list.push(t); openTable(t);
   },
   tdel(id) {

@@ -1,6 +1,6 @@
 // Đổi số phiên bản mỗi khi sửa file để máy người dùng cập nhật
-const CACHE = 'masoi-v19';
-const FILES = ['./', 'index.html', 'app.js', 'tables.js', 'cards.js', 'fx.js', 'fx.css', 'advise.js', 'roles.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'fonts/roboto-vietnamese-400-normal.woff2', 'fonts/roboto-latin-ext-400-normal.woff2', 'fonts/roboto-latin-400-normal.woff2', 'fonts/roboto-vietnamese-500-normal.woff2', 'fonts/roboto-latin-ext-500-normal.woff2', 'fonts/roboto-latin-500-normal.woff2', 'fonts/roboto-vietnamese-700-normal.woff2', 'fonts/roboto-latin-ext-700-normal.woff2', 'fonts/roboto-latin-700-normal.woff2'];
+const CACHE = 'masoi-v20';
+const FILES = ['./', 'index.html', 'app.js', 'tables.js', 'cards.js', 'ui.js', 'fx.js', 'fx.css', 'advise.js', 'roles.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'fonts/roboto-vietnamese-400-normal.woff2', 'fonts/roboto-latin-ext-400-normal.woff2', 'fonts/roboto-latin-400-normal.woff2', 'fonts/roboto-vietnamese-500-normal.woff2', 'fonts/roboto-latin-ext-500-normal.woff2', 'fonts/roboto-latin-500-normal.woff2', 'fonts/roboto-vietnamese-700-normal.woff2', 'fonts/roboto-latin-ext-700-normal.woff2', 'fonts/roboto-latin-700-normal.woff2'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('masoi-') && k !== CACHE).map(k => caches.delete(k))))
