@@ -273,7 +273,7 @@ function proceed() {
 }
 
 /* ---------- giao diện ---------- */
-const picker = (a, sel, filter = () => true, v2 = '') =>
+let picker = (a, sel, filter = () => true, v2 = '') =>
   `<div class="grid">${alive().filter(filter).map(i =>
     btn(a, nm(i) + (peek ? ` ${ROLES[P(i).role].e}` : ''), 'pick' + ([].concat(sel).includes(i) ? ' on' : ''), v2 + i)).join('')}</div>`;
 

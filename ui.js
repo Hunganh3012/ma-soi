@@ -12,7 +12,7 @@ const I = {
 };
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Bộ nhớ đầy, không lưu được.'); return false; } };
-let ptab = 'paste', seat = null, from = null;
+let ptab = 'paste', seat = null, from = null, amode = 'hand';
 
 const STEPS = ['Người chơi', 'Bộ vai trò', 'Xác nhận'];
 const stepOf = () => ({players:1, deck:2, assign:3, reveal:3})[S.phase];
@@ -78,13 +78,21 @@ SCREENS.assign = () => {
   const need = {}; deck().forEach(r => need[r] = (need[r] || 0) + 1);
   const left = {...need}; S.players.forEach(p => { if (p.role) left[p.role]--; });
   const missing = S.players.filter(p => !p.role).length, done = !missing && Object.values(left).every(x => !x);
+  const p = seat === null ? null : S.players[seat], hand = amode === 'hand';
   return `${wizHead(3)}
-    <div class="chips">${Object.entries(need).map(([r, x]) => `<span class="rchip"><span class="mini-card">${cardArt(r)}</span>${ROLES[r].n} <b>×${x}</b></span>`).join('')}</div>
-    ${done ? '<p class="ok">Đã phân đủ vai ✓</p>' : `<div class="warnbox">⚠️ ${missing ? `Còn ${missing} người chưa có vai. Chạm vào từng ghế để chọn lá bài người đó nhận được.` : 'Số vai chưa khớp với bộ đã chọn.'}</div>`}
-    <div class="row">${btn('random', '🎲 Không có bài: random', 'soft grow')}${btn('fill', 'Còn lại là Dân', 'soft', '', !missing)}</div>
-    ${S.players.map((p, i) => `${btn('seat', `<i>${i + 1}</i><span class="grow">${esc(p.name)}</span>${p.role ? `<em>${ROLES[p.role].n}</em><span class="mini-card">${cardArt(p.role)}</span>` : '<em>Chọn vai</em><span class="plus">+</span>'}`, 'seat', i)}
-      ${seat === i ? `<div class="picker">${Object.keys(need).map(r => btn('give', `<span class="mini-card">${cardArt(r)}</span>${ROLES[r].n}<small>còn ${left[r]}</small>`, p.role === r ? 'on' : '', r, left[r] <= 0 && p.role !== r)).join('')}${p.role ? btn('give', 'Bỏ vai', '', '') : ''}</div>` : ''}`).join('')}
-    <div class="dock">${btn('begin', done ? '🌙 Bắt đầu đêm 1' : '🌙 Chưa phân vai xong', 'main', '', !done)}</div>`;
+    <h4>Phân vai</h4><div class="seg two">${btn('amode', '✋ Thủ công', hand ? 'on' : '', 'hand')}${btn('amode', '🎲 Ngẫu nhiên', hand ? '' : 'on', 'rand')}</div>
+    <div class="chips">${Object.entries(need).map(([r, x]) => `<span class="rchip"><span class="mini-card">${cardArt(r)}</span>${ROLES[r].n} <b>${hand && !left[r] ? '✓' : '×' + x}</b></span>`).join('')}</div>
+    ${hand ? `${done ? '<p class="ok">Đã phân đủ vai ✓</p>' : `<div class="warnbox">⚠️ ${missing ? `Còn ${missing} người chưa có vai. Chạm vào từng ghế để chọn lá bài người đó nhận được.` : 'Số vai chưa khớp với bộ đã chọn.'}</div>`}
+      ${missing ? btn('fill', 'Người còn trống là Dân Làng', 'soft wide') : ''}
+      ${S.players.map((q, i) => btn('seat', `<i>${i + 1}</i><span class="grow">${esc(q.name)}</span>${q.role ? `<em>${ROLES[q.role].n}</em><span class="mini-card">${cardArt(q.role)}</span>` : '<em>Chọn vai</em><span class="plus">+</span>'}`, 'seat', i)).join('')}
+      <div class="dock">${btn('begin', done ? '🌙 Bắt đầu đêm 1' : '🌙 Chưa phân vai xong', 'main', '', !done)}</div>`
+    : `<div class="info">Không có bài thật? App chia vai ngẫu nhiên, rồi chuyền máy để từng người xem vai của mình.</div>
+      <div class="dock">${btn('random', '🎲 Chia ngẫu nhiên và chuyền máy', 'main')}</div>`}
+    ${p && hand ? `${btn('seat', '<span class="sr">Đóng</span>', 'sheet-bg', seat)}<div class="sheet" role="dialog">
+      <div class="row"><h2 class="grow">Ghế ${seat + 1} · ${esc(p.name)}</h2>${btn('seat', '✕', 'icon', seat)}</div>
+      <p class="mut">Chọn lá bài người này nhận được. Chọn xong sẽ tự chuyển sang ghế kế tiếp chưa có vai.</p>
+      <div class="picker">${Object.keys(need).map(r => btn('give', `${medal(r)}${ROLES[r].n}<small>${left[r] > 0 ? 'còn ' + left[r] : 'hết'}</small>`, p.role === r ? 'on' : '', r, left[r] <= 0 && p.role !== r)).join('')}</div>
+      ${p.role ? btn('give', 'Bỏ vai', 'ghost wide', '') : ''}${btn('seat', 'Xong', 'soft wide', seat)}</div>` : ''}`;
 };
 
 const reset = keep => { S = {...fresh(), elderRule:S.elderRule, ...keep}; peek = false; shown = false; seat = null; stopTimer(); };
@@ -109,7 +117,7 @@ Object.assign(ACT, {
     if (S.phase === 'players') overlay = 'home';
     else S.phase = S.phase === 'deck' ? 'players' : 'deck';
   },
-  ptab(k) { ptab = k; },
+  ptab(k) { ptab = k; }, amode(k) { amode = k; seat = null; },
   down(i) { [S.names[i], S.names[i + 1]] = [S.names[i + 1], S.names[i]]; },
   sortn() { S.names.sort((a, b) => a.localeCompare(b, 'vi')); },
   mixn() { S.names = shuffle([...S.names]); },
