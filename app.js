@@ -43,7 +43,7 @@ const VILLAGE_POWER = r => ROLES[r].t === 'd' && r !== 'dan';
 const zero = () => Object.fromEntries(Object.keys(ROLES).map(k => [k, 0]));
 /* Tự chọn bộ vai: số Sói và số chức năng tăng theo số người, thử nhiều tổ hợp rồi lấy bộ cân nhất */
 const LEVELS = {de:'🌱 Dễ', vua:'⚖️ Vừa', nhieu:'🔥 Nhiều vai'};
-const POPULAR = ['soi','soicon','dan','tientri','baove','phuthuy','thosan','cupid','nguyen','benh','chandoi','say'];
+const POPULAR = ['dan','soi','soicon','tientri','baove','phuthuy','thosan','cupid','nguyen','benh','chandoi','say'];
 const MIN_PLAYERS = {cupid:7, nguyen:8, benh:8, chandoi:8, say:8};
 const CORE = ['tientri','baove','phuthuy','thosan'];
 const EXTRA = ['cupid','gialang','benh','nguyen','tuongquan','bisoi','thitruong','cungcoi'];
@@ -294,10 +294,12 @@ function roleCard(r) {
     <div class="row"><label class="photo grow">📷 Dùng ảnh lá bài của tôi<input type="file" accept="image/*" data-card="${r}" hidden></label>${PHOTOS[r] ? btn('delimg', 'Bỏ ảnh', 'ghost', r) : ''}</div>${o.note ? `<p class="mut">Quản trò: ${o.note}</p>` : ''}</details>`;
 }
 /* chia danh sách vai theo phe */
+const shut = new Set(JSON.parse((() => { try { return localStorage.getItem('masoi-shut'); } catch { return null; } })() || '[]'));
 const grouped = (keys, item) => {
   // chưa lọc gì thì đưa vai thường dùng lên đầu
   const top = !team && !q ? POPULAR.filter(k => keys.includes(k)) : [];
-  const section = (cls, label, list) => list.length ? `<h3 class="${cls}">${label} <span>${list.length}</span></h3>${list.map(item).join('')}` : '';
+  // đang tìm kiếm thì luôn mở để thấy kết quả
+  const section = (cls, label, list) => list.length ? `<details class="grp" ${!q && shut.has(cls) ? '' : 'open'}><summary data-g="${cls}"><h3 class="${cls}">${label} <span>${list.length}</span></h3><span class="chev">›</span></summary>${[...list].sort((a, b) => (b === 'dan') - (a === 'dan')).map(item).join('')}</details>` : '';
   return section('pop', '⭐ Thường dùng', top) + Object.entries(TEAM).map(([t, label]) =>
     section('t-' + t, label, keys.filter(k => ROLES[k].t === t && !top.includes(k)))).join('') || '<p class="mut">Không tìm thấy vai nào.</p>';
 };
@@ -383,6 +385,15 @@ function stepBody(r) {
     (!ROLES[r].auto ? '<p class="mut">✋ Vai này bạn tự xử lý; dùng mục “Người chơi” nếu cần giết hoặc đổi vai.</p>' : '');
 }
 
+/* thứ tự gọi ban đêm của bộ vai đang chọn (cùng bảng NIGHT mà trong ván sử dụng) */
+function nightOrder(c) {
+  const list = NIGHT.filter(([r]) => r === 'soi' ? PACK.some(k => c[k]) : r === 'doi' ? c.cupid : c[r]);
+  if (!list.length) return '';
+  const when = {'1':'đêm 1', '2':'đêm chẵn', '3':'đêm 3'};
+  return `<h4>Thứ tự gọi ban đêm</h4><ol class="order">${list.map(([r, w], i) => `<li><b>${i + 1}</b>${r === 'soi' ? 'Bầy Sói' : r === 'doi' ? 'Cặp đôi' : ROLES[r].n}${when[w] ? `<small>${when[w]}</small>` : ''}</li>`).join('')}</ol>
+    <p class="mut">Trong ván, app gọi lần lượt đúng thứ tự này.</p>`;
+}
+
 function advicePanel(c) {
   const n = S.names.length, [lv, title] = verdict(c, n), list = assess(c, n);
   return `<div class="card advice a-${lv}"><h2>🩺 Đánh giá: ${title}</h2>
@@ -411,23 +422,34 @@ const SCREENS = {
   },
   deck() {
     const c = S.counts, v = villagers(), w = PACK.reduce((s, k) => s + c[k], 0), bad = v < 0 || w < 1 || w * 2 >= S.names.length;
-    const picked = Object.keys(ROLES).filter(k => k !== 'dan' && c[k]);
+    const mode = S.level || 'vua', d = deck(), count = f => d.filter(r => f(ROLES[r].t)).length;
+    const num = k => k === 'dan' ? Math.max(0, v) : c[k];
+    const card = k => `<div class="role pickrole ${num(k) ? 'on' : ''}"${k === 'dan' ? ' id="danrole"' : ''} data-role="${k}">
+      <div class="rr">${medal(k)}<div class="grow"><b>${ROLES[k].n}</b><p data-more>${ROLES[k].d}</p></div>
+      ${k === 'dan' ? `<span class="stepper auto"><b>${num(k)}</b><small>tự tính</small></span>` : `<span class="stepper">${btn('dec', '−', '', k, !c[k])}<b>${c[k]}</b>${btn('inc', '+', '', k, c[k] >= (MANY[k] || 1))}</span>`}</div>
+      ${k !== 'dan' && c[k] ? btn('swapopen', swap === k ? 'Đóng gợi ý' : '⇄ Đổi sang vai khác', 'swapbtn', k) + (swap === k ? swapList(c, k) : '') : ''}</div>`;
+    // bộ có sẵn: chỉ hiện các vai đang có trong ván, chia theo phe
+    const chosen = () => [['s', 'Phe Sói', t => t === 's'], ['d', 'Phe Dân', t => t === 'd'], ['x', 'Phe thứ ba', t => t !== 's' && t !== 'd']].map(([g, label, f]) => {
+      const rank = k => k === 'dan' ? -1 : (POPULAR.indexOf(k) + 1) || 99;
+      const list = Object.keys(ROLES).filter(k => f(ROLES[k].t) && num(k)).sort((a, b) => rank(a) - rank(b));
+      return list.length ? `<details class="grp" ${shut.has('p-' + g) ? '' : 'open'}><summary data-g="p-${g}"><h3>${label}</h3><b>${count(f)}</b><span class="chev">›</span></summary>${list.map(card).join('')}</details>` : '';
+    }).join('');
+    const [lv, title] = verdict(c, S.names.length), notes = assess(c, S.names.length);
+    const sets = [['de', 'Cơ bản', 'Dễ làm quen'], ['vua', 'Cân bằng', 'Phổ biến nhất'], ['nhieu', 'Nâng cao', 'Nhiều biến số'], ['custom', 'Tùy chỉnh', 'Tự chọn từng vai']];
     return `${wizHead(2)}
-      <div class="card sticky"><div class="stats">
-        <div><b>${S.names.length}</b><small>người</small></div><div><b class="t-s">${w}</b><small>Sói</small></div>
-        <div><b class="${v < 0 ? 'bad' : ''}">${v}</b><small>Dân thường</small></div><div><b>${balance() > 0 ? '+' : ''}${balance()}</b><small>cân bằng</small></div></div>
-        <div class="chips">${picked.map(k => `<span class="chip">${ROLES[k].e} ${ROLES[k].n}${c[k] > 1 ? ' ×' + c[k] : ''}</span>`).join('')}</div></div>
-      <div class="card"><h2>✨ Tự chọn vai cho ${S.names.length} người</h2>
-        <div class="grid three">${Object.entries(LEVELS).map(([k, v]) => btn('suggest', v, (S.level || 'vua') === k ? 'pick on' : '', k)).join('')}</div>
-        <p class="mut">Bấm lại để đổi bộ khác. Bạn vẫn chỉnh tay được bên dưới.</p>${btn('clear', 'Bỏ chọn hết', 'ghost wide')}</div>
-      ${advicePanel(c)}
+      <div class="tiles">${[[S.names.length, 'Người chơi', ''], [count(t => t === 's'), 'Phe Sói', 't-s'], [count(t => t === 'd'), 'Phe Dân', 'gold'], [count(t => t !== 's' && t !== 'd'), 'Phe thứ ba', '']].map(([n, l, k]) => `<div><b class="${k}">${n}</b><small>${l}</small></div>`).join('')}</div>
+      <h4>Bộ vai trò</h4>
+      <div class="sets">${sets.map(([k, t, sub]) => btn(k === 'custom' ? 'custom' : 'suggest', `<b>${t}</b><small>${sub}</small>`, mode === k ? 'on' : '', k)).join('')}</div>
+      <div class="card advice a-${lv}"><b>${title}</b> <span class="mut">· điểm cân bằng ${balance() > 0 ? '+' : ''}${balance()}</span>
+        ${notes.map(x => `<div class="note ${x.lv}"><span>${x.text}</span>${x.fix ? btn('fix', x.fix[0], '', x.fix[1]) : ''}</div>`).join('')}
+        <p class="mut">${mode === 'custom' ? 'Chọn số lượng bằng nút + và −. Dân Làng tự tính cho đủ số người.' : 'Bấm lại bộ vai để đổi bộ khác. Muốn thay riêng một vai, bấm “Đổi sang vai khác”.'}</p></div>
+      ${mode === 'custom' ? `${btn('clear', 'Bỏ chọn hết', 'ghost wide')}${filters()}${grouped(Object.keys(ROLES).filter(match), card)}`
+        : chosen() + btn('custom', `⌄ Thêm vai trò khác (${Object.keys(ROLES).filter(k => k !== 'dan' && !c[k]).length})`, 'morebtn')}
+      ${nightOrder(c)}
       <label class="row opt"><span class="grow">Dân hại chết Già Làng thì mất chức năng</span><input type="checkbox" id="elder" ${S.elderRule ? 'checked' : ''}></label>
-      ${filters()}
-      ${grouped(Object.keys(ROLES).filter(k => k !== 'dan' && match(k)), k => `<div class="role ${c[k] ? 'on' : ''}"><div class="rh">${head(k)}
-        <span class="stepper">${btn('dec', '−', '', k, !c[k])}<b>${c[k]}</b>${btn('inc', '+', '', k, c[k] >= (MANY[k] || 1))}</span></div><p>${ROLES[k].d}</p>${c[k] ? btn('swapopen', swap === k ? 'Đóng gợi ý' : '⇄ Gợi ý vai thay thế', 'ghost wide swapbtn', k) + (swap === k ? swapList(c, k) : '') : ''}</div>`)}
-      ${bad ? '<p class="bad">Cần ít nhất 1 Sói, Sói phải ít hơn nửa số người, và số vai không vượt số người.</p>' : ''}
       ${btn('psave', '☆ Lưu bộ vai này', 'ghost wide')}
-      <div class="dock">${btn('toConfirm', 'Tiếp tục: xác nhận →', 'main', '', bad)}</div>`;
+      ${bad ? '<div class="docksp"></div>' : ''}
+      <div class="dock">${bad ? `<p class="docknote" role="alert">⛔ ${v < 0 ? `Thừa ${-v} vai so với ${S.names.length} người. Bớt ${-v} vai nhé.` : w < 1 ? 'Chưa có Sói. Thêm ít nhất 1 Sói.' : 'Sói quá nhiều, phải ít hơn nửa số người.'}</p>` : ''}${btn('toConfirm', 'Tiếp tục →', 'main', '', bad)}</div>`;
   },
   reveal() {
     const i = S.ri;
@@ -497,17 +519,24 @@ const SCREENS = {
 const fmt = () => `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
 function stopTimer() { clearInterval(timer); timer = null; left = 0; }
 
+app.addEventListener('click', e => {
+  e.target.closest('[data-more]')?.classList.toggle('more');
+  const g = e.target.closest('summary[data-g]');
+  if (!g || q) return;
+  g.parentElement.open ? shut.add(g.dataset.g) : shut.delete(g.dataset.g);
+  try { localStorage.setItem('masoi-shut', JSON.stringify([...shut])); } catch {}
+});
 let lastView = '';
 function render() {
   const focus = document.activeElement?.id;
   const same = app.dataset.view === [overlay, S.phase, S.step, S.ri].join();
   const keep = q => [...app.querySelectorAll(q)];
   const scrolls = same ? keep('.sheet, .tabs').map(e => [e.scrollTop, e.scrollLeft]) : [];
-  const opened = same ? keep('details').map(e => e.open) : [];
+  const opened = same ? keep('details:not(.grp)').map(e => e.open) : [];
   app.innerHTML = overlay ? OVER[overlay]() : SCREENS[S.phase]();
   app.dataset.view = [overlay, S.phase, S.step, S.ri].join();
   keep('.sheet, .tabs').forEach((e, i) => { if (scrolls[i]) [e.scrollTop, e.scrollLeft] = scrolls[i]; });
-  keep('details').forEach((e, i) => { if (opened[i]) e.open = true; });
+  keep('details:not(.grp)').forEach((e, i) => { if (opened[i]) e.open = true; });
   if (focus === 'q') { const el = document.getElementById('q'); if (el) { el.focus(); el.setSelectionRange(q.length, q.length); } }
   const view = [overlay, S.phase, S.step, S.ri, shown].join();
   if (view === lastView) app.classList.remove('flip');
@@ -531,7 +560,7 @@ const ACT = {
   del(v) { S.names.splice(v, 1); S.counts = null; },
   up(v) { [S.names[v - 1], S.names[v]] = [S.names[v], S.names[v - 1]]; },
   toDeck() { if (!S.counts) S.counts = suggest(S.names.length); S.phase = 'deck'; q = team = ''; },
-  suggest(v) { S.level = v; S.counts = suggest(S.names.length, v); }, clear() { S.counts = zero(); },
+  suggest(v) { S.level = v; S.counts = suggest(S.names.length, v); }, clear() { S.counts = zero(); }, custom() { S.level = 'custom'; q = team = ''; },
   inc(k) { S.counts[k]++; }, dec(k) { S.counts[k]--; },
   team(k) { team = k; },
   delimg(k) { setPhoto(k, null).then(() => redrawRole(k)); },
@@ -679,7 +708,6 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
-render();
 
 /* vẽ lại sau khi đổi ảnh và mở lại đúng vai đang xem */
 function redrawRole(k) {
