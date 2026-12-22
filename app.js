@@ -284,12 +284,14 @@ const bar = () => `<nav class="bar">${tool('undo', '↩️', 'Quay lại', '', !
 const MARKS = {mute:'🤐 câm', exile:'👵 rời làng', raven:'🐦‍⬛ +2 phiếu', mummy:'⚱️ theo Xác Ướp', vamp:'🧛 bị đánh dấu', bride:'🦇 cô dâu', brain:'🧠 mất não', cult:'🛐 giáo phái', charm:'🎶 bị thôi miên', blob:'🫠 bị nuốt', bless:'✝️ được phước'};
 const marks = i => [P(i).noVote ? 'mất phiếu' : '', ...P(i).tags.map(t => MARKS[t])].filter(Boolean);
 
-const head = r => `<span class="ico t-${ROLES[r].t}">${ROLES[r].e}</span><span class="rn"><b>${ROLES[r].n}</b><small>${ROLES[r].en}</small></span>`;
+const head = r => `<span class="ico t-${ROLES[r].t}">${cardArt(r)}</span><span class="rn"><b>${ROLES[r].n}</b><small>${ROLES[r].en}</small></span>`;
 function roleCard(r) {
   const o = ROLES[r];
   return `<details class="role"><summary class="rh">${head(r)}<span class="chev">›</span></summary>
     <div class="chips"><span class="chip t-${o.t}">${TEAM[o.t]}</span>${o.v === null ? '' : `<span class="chip">Điểm ${o.v > 0 ? '+' : ''}${o.v}</span>`}<span class="chip">${o.auto ? '⚙️ App tự xử lý' : '✋ Quản trò xử lý'}</span></div>
-    <p>${o.d}</p>${o.note ? `<p class="mut">Quản trò: ${o.note}</p>` : ''}</details>`;
+    <div class="cardbig">${cardArt(r)}</div>
+    <p>${o.d}</p>
+    <div class="row"><label class="photo grow">📷 Dùng ảnh lá bài của tôi<input type="file" accept="image/*" data-card="${r}" hidden></label>${PHOTOS[r] ? btn('delimg', 'Bỏ ảnh', 'ghost', r) : ''}</div>${o.note ? `<p class="mut">Quản trò: ${o.note}</p>` : ''}</details>`;
 }
 /* chia danh sách vai theo phe */
 const grouped = (keys, item) => {
@@ -399,7 +401,8 @@ const SCREENS = {
     return `<h1>🐺 Quản Trò Ma Sói</h1>${btn('open', '📖 Xem luật và giải thích vai', 'ghost wide', 'rules')}
       ${tablesPanel()}
       <div class="card"><h2>1. Người chơi (${S.names.length})</h2>
-      <div class="row"><input id="name" class="grow" placeholder="Tên: An, Bình, Chi" autocomplete="off">${btn('add', 'Thêm')}</div>
+      <textarea id="name" rows="4" placeholder="Mỗi dòng một người, ví dụ:&#10;An&#10;Bình&#10;Chi" autocomplete="off"></textarea>
+      <div class="row"><button class="ghost grow" data-x="paste">📋 Dán</button><button class="ghost grow" data-x="copy" ${S.names.length ? '' : 'disabled'}>📄 Sao chép</button>${btn('add', 'Thêm')}</div>
       ${S.names.map((n, i) => `<div class="row"><span class="grow">${i + 1}. ${esc(n)}</span>${btn('up', '↑', 'ghost', i, !i)}${btn('del', '✕', 'ghost', i)}</div>`).join('')}
       <p class="mut">Không tính quản trò, ít nhất 4 người. Xếp đúng thứ tự chỗ ngồi vì nhiều vai tính người ngồi cạnh.</p></div>
       ${btn('toDeck', 'Tiếp: chọn vai', 'main', '', S.names.length < 4)}`;
@@ -430,7 +433,7 @@ const SCREENS = {
     if (i >= S.players.length) return `<div class="card big"><div class="emo">🎙️</div><b>Đưa máy lại cho quản trò</b></div>
       ${btn('begin', 'Tôi là quản trò: bắt đầu đêm 1', 'main')}`;
     const r = ROLES[P(i).role];
-    return shown ? `<div class="card big"><div class="emo">${r.e}</div><b>${r.n}</b><p class="mut">${TEAM[r.t]}</p><p>${r.d}</p></div>${btn('hide', 'Đã nhớ, ẩn và chuyển máy', 'main')}`
+    return shown ? `<div class="card big"><div class="cardbig">${cardArt(S.players[i].role)}</div><b>${r.n}</b><p class="mut">${TEAM[r.t]}</p><p>${r.d}</p></div>${btn('hide', 'Đã nhớ, ẩn và chuyển máy', 'main')}`
       : `<div class="card big"><div class="emo">🤫</div><p>Đưa máy cho</p><b>${nm(i)}</b><p class="mut">${i + 1}/${S.players.length}. Người khác đừng nhìn.</p></div>
          ${btn('show', 'Xem vai của tôi', 'main')}${btn('back', 'Hủy, chia lại', 'ghost', 'deck')}`;
   },
@@ -511,7 +514,7 @@ function nextAfterHang() { if (S.dayExtra > 0) { S.dayExtra--; return 'again'; }
 const ACT = {
   add() {
     const el = document.getElementById('name');
-    el.value.split(/[,\n]/).map(s => s.trim().slice(0, 24)).filter(Boolean).forEach(n => {
+    el.value.split('\n').map(s => s.replace(/^\s*(\d+\s*[.)\-:]|[-*•])\s*/, '').trim().slice(0, 24)).filter(Boolean).forEach(n => {
       let x = n, k = 2; while (S.names.includes(x)) x = `${n} ${k++}`;
       S.names.push(x);
     });
@@ -523,6 +526,7 @@ const ACT = {
   suggest(v) { S.level = v; S.counts = suggest(S.names.length, v); }, clear() { S.counts = zero(); },
   inc(k) { S.counts[k]++; }, dec(k) { S.counts[k]--; },
   team(k) { team = k; },
+  delimg(k) { setPhoto(k, null).then(() => redrawRole(k)); },
   topen(id) { const t = T.list.find(x => x.id === String(id)); if (!t || t.id === T.cur) return; park(); openTable(t); },
   tnew() {
     let n = T.list.length + 1; while (T.list.some(t => t.name === 'Bàn ' + n)) n++;
@@ -642,8 +646,20 @@ app.addEventListener('change', e => {
   remember(before); save(); render();
 });
 app.addEventListener('input', e => { if (e.target.id === 'q') { q = e.target.value; render(); } });
-app.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.id === 'name') { ACT.add(); save(); render(); document.getElementById('name').focus(); }
+/* dán / sao chép danh sách: không vẽ lại màn hình để khỏi mất chữ đang gõ */
+app.addEventListener('click', async e => {
+  const b = e.target.closest('[data-x]');
+  if (!b) return;
+  const box = document.getElementById('name');
+  if (b.dataset.x === 'paste') {
+    try {
+      const t = await navigator.clipboard.readText();
+      box.value = [box.value.trim(), t.trim()].filter(Boolean).join('\n');
+    } catch (err) { box.focus(); alert('Máy không cho đọc bộ nhớ tạm. Hãy nhấn giữ vào ô nhập rồi chọn Dán.'); }
+  } else {
+    try { await navigator.clipboard.writeText(S.names.join('\n')); b.textContent = '✓ Đã chép'; }
+    catch (err) { box.value = S.names.join('\n'); box.select(); alert('Hãy sao chép phần chữ đang được bôi đen.'); }
+  }
 });
 
 // giữ màn hình sáng khi đang chơi (nếu máy hỗ trợ)
@@ -656,3 +672,16 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) keep
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 render();
+
+/* vẽ lại sau khi đổi ảnh và mở lại đúng vai đang xem */
+function redrawRole(k) {
+  render();
+  document.querySelector(`[data-card="${k}"]`)?.closest('details')?.setAttribute('open', '');
+}
+document.addEventListener('change', async e => {
+  const k = e.target.dataset.card, f = e.target.files?.[0];
+  if (!k || !f) return;
+  try { await setPhoto(k, await shrink(f)); redrawRole(k); }
+  catch (err) { alert('Không lưu được ảnh này. Hãy thử ảnh khác.'); }
+});
+loadPhotos().then(() => { if (Object.keys(PHOTOS).length) render(); }).catch(() => {});
