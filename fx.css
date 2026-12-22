@@ -1,0 +1,41 @@
+#sky{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;background:linear-gradient(180deg,#1c1f4a 0%,#12142b 55%)}
+#sky::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#8a4a2e 0%,#3a2a4a 30%,#12142b 65%);opacity:0;transition:opacity 1.2s}
+body[data-sky=day] #sky::after{opacity:1}
+main{position:relative;z-index:1}
+/* chữ ký cuối mỗi màn */
+main{padding-bottom:16px!important}
+.sign{position:relative;z-index:1;text-align:center;padding:6px 14px calc(22px + env(safe-area-inset-bottom));font-size:13px;letter-spacing:.06em;color:#9da2d4}
+.sign b{color:var(--acc);font-weight:700}
+.card,.role{background-color:#1d2040e6}.role.on{background-color:#2b2a55f0}
+.star{position:absolute;aspect-ratio:1;border-radius:50%;background:#fff;z-index:1;animation:twinkle 3s ease-in-out infinite}
+.big-star{background:none;aspect-ratio:auto;color:#ffe9a8;font-style:normal;text-shadow:0 0 8px #f5c451}
+body[data-sky=day] .star{visibility:hidden}
+.orb{position:absolute;right:18px;top:92px;width:54px;height:54px;border-radius:50%;z-index:1;opacity:.55;box-shadow:-13px 9px 0 0 #ffeeb5;transform:translate(8px,-8px) scale(.85);animation:float 7s ease-in-out infinite}
+body[data-sky=day] .orb{background:#ffc766;box-shadow:0 0 40px 14px #ffb34766}
+.shoot{position:absolute;top:8%;left:-120px;z-index:1;width:110px;height:2px;opacity:0;background:linear-gradient(90deg,#fff0,#fff);animation:shoot 9s linear infinite}
+.shoot.s2{top:32%;animation-delay:4.5s;animation-duration:13s}
+body[data-sky=day] .shoot{display:none}
+@keyframes twinkle{0%,100%{opacity:.15;scale:.7}50%{opacity:.9;scale:1.15}}
+@keyframes float{50%{translate:0 10px}}
+@keyframes shoot{0%{transform:translate(0,0) rotate(22deg);opacity:0}3%{opacity:1}14%,100%{transform:translate(130vw,52vw) rotate(22deg);opacity:0}}
+
+/* vào màn: các khối trượt lên lần lượt */
+main.in>*{animation:rise .38s ease-out backwards}
+main.in>:nth-child(2){animation-delay:.05s}main.in>:nth-child(3){animation-delay:.1s}main.in>:nth-child(4){animation-delay:.15s}main.in>:nth-child(n+5){animation-delay:.2s}
+@keyframes rise{from{opacity:0;translate:0 16px}}
+/* xem vai: lật bài */
+main.flip>.big{animation:flip .6s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes flip{from{transform:perspective(700px) rotateY(95deg) scale(.9);opacity:0}}
+/* biểu tượng lớn và câu đọc */
+main.in .big .emo,main.flip .big .emo{animation:pop .7s .15s cubic-bezier(.2,1.7,.4,1) backwards}
+@keyframes pop{from{scale:.2;rotate:-18deg;opacity:0}}
+main.in .say{animation:glow 1.4s ease-out}
+@keyframes glow{from{border-left-width:12px;text-shadow:0 0 12px #f5c451}}
+button{transition:transform .12s,background-color .2s,border-color .2s}
+button:not(:disabled):active{transform:scale(.95)}
+.pick.on{box-shadow:0 0 14px #f5c45199}
+.main:not(:disabled):not(.ghost){position:relative;overflow:hidden}
+.main:not(:disabled):not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-60px;background:#fff6;transform:skewX(-20deg);animation:shine 3.5s ease-in-out infinite}
+@keyframes shine{60%,100%{left:120%}}
+/* tôn trọng cài đặt giảm chuyển động của máy */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.shoot{display:none}}
