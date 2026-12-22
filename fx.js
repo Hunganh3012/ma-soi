@@ -15,5 +15,5 @@ function fxEnter(el, phase, revealed) {
   document.body.dataset.sky = ['day', 'announce', 'hunter', 'end'].includes(phase) ? 'day' : 'night';
   el.classList.remove('in', 'flip');
   void el.offsetWidth; // ép trình duyệt tính lại để animation chạy từ đầu
-  el.classList.add(revealed ? 'flip' : 'in');
+  if (revealed) el.classList.add('flip');
 }

@@ -339,7 +339,7 @@ function stepBody(r) {
   if (r === 'doi') { const pair = all().filter(i => P(i).lover !== null); return pair.length ? `<p>Chạm vai: <b>${names(pair)}</b></p>` : '<p class="bad">Chưa ghép đôi.</p>'; }
   const a = S.act, t = a.sel[r] || [], x = t[0], me = holders(r);
   const who = r === 'soi' ? wolves() : me.filter(i => P(i).alive);
-  let h = peek ? `<p class="mut">${ROLES[r].n}: ${names(who)}</p>` : '';
+  let h = '';
   if (r === 'say' && a.drunk !== undefined) return `<p>${nm(a.drunk)} giờ là <b>${roleTag(P(a.drunk).role)}</b>. Cho họ xem rồi bấm tiếp.</p>`;
   if (!active(r) && !(r === 'soi' && !S.sick)) {
     return h + `<p class="bad">${ROLES[r].n} đã chết hoặc chưa/không còn chức năng. Vẫn đọc lời gọi và chờ vài giây để không bị lộ.</p>`;
@@ -373,9 +373,11 @@ function stepBody(r) {
   if (r === 'blob') h += `<p class="mut">Bấm tiếp, app tự nuốt người kế bên phải.</p>`;
   if (r === 'phuthuy') {
     const bitten = [...(a.sel.soi || [])]; if (a.shift !== null) bitten[0] = a.shift;
-    h += S.used.heal ? '<p class="mut">Đã dùng bình cứu.</p>' : !bitten.length ? '<p>Đêm nay Sói không cắn ai.</p>' :
-      bitten.map(v => `<p>Người bị cắn: <b>${nm(v)}</b></p>${btn('heal', a.heal === v ? '✓ Đang cứu (chạm để bỏ)' : 'Cứu ' + nm(v), a.heal === v ? 'pick on wide' : 'wide', v)}`).join('');
-    h += S.used.poison ? '<p class="mut">Đã dùng bình độc.</p>' : '<h2 style="margin-top:12px">Đầu độc (không bắt buộc)</h2>' + picker('poison', a.poison);
+    const sw = (act, v, ico, cls, title, sub, on, off) => btn(act, `<i class="tile ${cls}">${svg(ico)}</i><span class="grow"><b>${title}</b><small>${sub}</small></span><u class="${on ? 'on' : ''}"></u>`, 'item switch', v, off);
+    h += `<div class="victim"><small>Nạn nhân của Sói đêm nay</small><b>${bitten.length ? bitten.map(v => `Ghế ${v + 1} · ${nm(v)}`).join(', ') : 'Không có ai'}</b></div>
+      <div class="menu">${(bitten.length ? bitten : [null]).map(v => sw('heal', v ?? '', I.heart, 'good', bitten.length > 1 ? 'Cứu ' + nm(v) : 'Dùng bình cứu', S.used.heal ? 'Đã dùng hết' : 'Còn 1 bình', v !== null && a.heal === v, S.used.heal || v === null)).join('')}
+      ${sw('ptoggle', '', I.flask, 'harm', 'Dùng bình độc', S.used.poison ? 'Đã dùng hết' : 'Còn 1 bình', a.pon || a.poison !== null, S.used.poison)}</div>`;
+    if (!S.used.poison && (a.pon || a.poison !== null)) h += '<h4>Chọn người bị đầu độc</h4>' + picker('poison', a.poison);
   }
   return h + (ROLES[r].note ? `<p class="mut">${ROLES[r].note}</p>` : '') +
     (!ROLES[r].auto ? '<p class="mut">✋ Vai này bạn tự xử lý; dùng mục “Người chơi” nếu cần giết hoặc đổi vai.</p>' : '');
@@ -498,9 +500,17 @@ function stopTimer() { clearInterval(timer); timer = null; left = 0; }
 let lastView = '';
 function render() {
   const focus = document.activeElement?.id;
+  const same = app.dataset.view === [overlay, S.phase, S.step, S.ri].join();
+  const keep = q => [...app.querySelectorAll(q)];
+  const scrolls = same ? keep('.sheet, .tabs').map(e => [e.scrollTop, e.scrollLeft]) : [];
+  const opened = same ? keep('details').map(e => e.open) : [];
   app.innerHTML = overlay ? OVER[overlay]() : SCREENS[S.phase]();
+  app.dataset.view = [overlay, S.phase, S.step, S.ri].join();
+  keep('.sheet, .tabs').forEach((e, i) => { if (scrolls[i]) [e.scrollTop, e.scrollLeft] = scrolls[i]; });
+  keep('details').forEach((e, i) => { if (opened[i]) e.open = true; });
   if (focus === 'q') { const el = document.getElementById('q'); if (el) { el.focus(); el.setSelectionRange(q.length, q.length); } }
   const view = [overlay, S.phase, S.step, S.ri, shown].join();
+  if (view === lastView) app.classList.remove('flip');
   if (view !== lastView) { scrollTo(0, 0); lastView = view; fxEnter(app, overlay ? 'night' : S.phase, shown && !overlay); }
 }
 

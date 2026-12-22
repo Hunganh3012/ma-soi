@@ -35,7 +35,7 @@ button{transition:transform .12s,background-color .2s,border-color .2s}
 button:not(:disabled):active{transform:scale(.95)}
 .pick.on{box-shadow:0 0 14px #f5c45199}
 .main:not(:disabled):not(.ghost){position:relative;overflow:hidden}
-.main:not(:disabled):not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-60px;background:#fff6;transform:skewX(-20deg);animation:shine 3.5s ease-in-out infinite}
+.main:not(:disabled):not(.ghost)::after{content:"";position:absolute;top:0;bottom:0;width:40px;left:-60px;background:#fff6;transform:skewX(-20deg);animation:shine 3.5s ease-in-out 2.5s infinite}
 @keyframes shine{60%,100%{left:120%}}
 /* tôn trọng cài đặt giảm chuyển động của máy */
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.shoot{display:none}}

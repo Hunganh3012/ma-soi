@@ -41,8 +41,7 @@ function home() {
 }
 
 OVER.home = home;
-OVER.allhistory = () => `${btn('close', '← Quay lại', 'ghost')}<h1>Lịch sử ván đấu</h1>
-  <div class="menu">${T.list.map(t => tool2('tview', t.id, I.clock, esc(t.name), `${t.games?.length || 0} ván`)).join('')}</div>`;
+OVER.allhistory = () => historyView();
 OVER.presets = () => {
   const list = read('masoi-presets') || [];
   return `${btn('close', '← Quay lại', 'ghost')}<h1>Cấu hình đã lưu</h1>

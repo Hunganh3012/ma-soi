@@ -149,6 +149,19 @@ body:has(.nav){padding-bottom:72px}body:has(.dock.above){padding-bottom:148px}bo
 body:has(.dock) main,body:has(.nav) main{z-index:2}
 .timer .row{gap:4px}.timer .row button{padding:8px 4px;font-size:13px;white-space:nowrap}.ring{width:104px;height:104px}
 main.in>.nav,main.in>.dock{animation:none}
+button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+.search{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:#141a2c;border-radius:8px;padding:0 12px;margin:14px 0 8px;color:var(--mut)}.search input{flex:1;min-width:0;background:transparent;border:0;padding-left:0}
+.game{border:1px solid var(--line);background:#1a1f31;border-radius:8px;padding:12px;margin-bottom:10px}.game summary{list-style:none}.game summary::-webkit-details-marker{display:none}.game summary>b{display:block;font-size:18px}.game .chips{margin:8px 0}.game .chip.win{color:var(--acc);border-color:#7a6030}
+.game[hidden]{display:none}
+.call .who{display:block;color:var(--acc);margin-top:4px}
+.seatgrid em{display:flex;align-items:center;gap:5px;max-width:100%;margin-top:4px}.seatgrid em span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.seatgrid em .medal{width:24px;height:24px;border-width:1px}
+.seatgrid button.wolfseat{background:#361929;border-color:#7a2f45}.seatgrid button.pick.on{background:#4a4170}
+.victim{border:1px solid #8d2f45;background:#2a1a26;border-radius:8px;padding:14px;margin-bottom:12px}.victim small{display:block;color:#ff8091;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.victim b{font-size:22px}
+.switch u{width:52px;height:30px;border-radius:30px;background:#444b66;position:relative;flex:none;text-decoration:none}.switch u::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#f3efe4;top:3px;left:3px;transition:left .15s}.switch u.on{background:var(--acc)}.switch u.on::after{left:25px}
+.tile.good{background:#1c3430;color:#6fdcaa}.tile.harm{background:#3a1f2c;color:#ff8091}
+.ev{display:flex;gap:10px;align-items:flex-start;padding:7px 0}.ev.good .i{color:#6fdcaa}.ev.harm .i{color:#ff8091}.ev .i{color:var(--mut)}
+.tabs.filters button{flex:1 1 auto;padding-left:6px;padding-right:6px;font-size:14px;white-space:nowrap}
 </style>
 <link rel="stylesheet" href="fx.css">
 </head>

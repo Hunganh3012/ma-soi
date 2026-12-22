@@ -15,7 +15,8 @@ function syncHistory() {
   if (!S.gameId) return;
   const tb = curTable(), games = tb.games || (tb.games = []), i = games.findIndex(x => x.id === S.gameId);
   if (S.phase === 'end') {
-    const rec = {id:S.gameId, at:i < 0 ? Date.now() : games[i].at, winner:S.winner, nights:S.night,
+    const rec = {id:S.gameId, at:i < 0 ? Date.now() : games[i].at, winner:S.winner, nights:S.night, name:S.name,
+      mins:i >= 0 ? games[i].mins : S.started ? Math.round((Date.now() - S.started) / 60000) : undefined,
       players:S.players.map(p => [p.name, p.role, p.alive])};
     if (i < 0) games.unshift(rec); else games[i] = rec;
     games.length = Math.min(games.length, 30);
@@ -23,13 +24,7 @@ function syncHistory() {
   else return;
   tsave();
 }
-function tableDetail() {
-  const tb = T.list.find(t => t.id === viewing), games = tb?.games || [];
-  return `${btn('close', '← Quay lại', 'ghost')}<h1>📜 ${esc(tb?.name || '')}: ${games.length} ván</h1>
-    ${games.map(x => `<details class="card"><summary><b>${esc(x.winner)}</b><br><span class="mut">${day(x.at)} · ${x.nights} đêm · ${x.players.length} người</span></summary>
-      ${x.players.map(([n, r, alive]) => `<div class="row"><span class="grow ${alive ? '' : 'dead'}">${esc(n)}</span><span>${roleTag(r)}</span></div>`).join('')}</details>`).join('')
-      || '<p class="mut">Chưa có ván nào kết thúc.</p>'}`;
-}
+const tableDetail = () => historyView(viewing);
 function openTable(t) {
   T.cur = t.id; const d = t.data || {S:{...fresh(), elderRule:S.elderRule}, hist:[]};
   S = d.S; hist = d.hist; delete t.data;
