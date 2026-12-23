@@ -2,6 +2,7 @@
   "name": "Quản Trò Ma Sói",
   "short_name": "Ma Sói",
   "lang": "vi",
+  "id": "./",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

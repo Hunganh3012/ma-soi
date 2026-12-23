@@ -174,6 +174,31 @@ button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipu
 .grp>summary>b{color:var(--acc);margin-left:auto;margin-right:10px}
 .order{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:8px 0}.order li{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 12px}.order b{color:var(--acc);margin-right:8px}.order small{color:var(--mut);margin-left:6px}
 .morebtn{display:block;width:100%;background:transparent;border:0;color:var(--acc);font-weight:700}
+/* hộp thoại dùng chung */
+.dlg-wrap{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:#000b;animation:dlg-fade .16s ease-out}
+.dlg{width:100%;max-width:360px;max-height:80vh;display:flex;flex-direction:column;background:#1d2040;border:1px solid var(--line);border-radius:8px;padding:18px;box-shadow:0 16px 40px #000a;animation:dlg-pop .2s cubic-bezier(.2,.9,.3,1.2)}
+.dlg h2{margin:0 0 6px;font-size:19px}.dlg p{margin:0 0 12px;color:var(--mut)}.dlg input{margin-bottom:10px;width:100%}
+.dlg-row{display:flex;gap:8px;margin-top:6px}.dlg-row button{flex:1;min-height:48px;margin:0;font-weight:700}
+.dlg-row .ok{background:var(--acc);border-color:var(--acc);color:#1b1500}.dlg-row .ok.danger{background:#c93b55;border-color:#c93b55;color:#fff}
+.dlg-wrap.list{align-items:flex-end;padding:0}.dlg-wrap.list .dlg{max-width:560px;border-radius:8px 8px 0 0;padding-bottom:calc(14px + env(safe-area-inset-bottom));animation:dlg-up .25s ease-out}
+.dlg-list{overflow:auto;overscroll-behavior:contain;min-height:0}.dlg-list button{display:block;width:100%;text-align:left;margin:0 0 6px;min-height:48px}.dlg-list button[hidden]{display:none}.dlg-list button.on{border-color:var(--acc);color:var(--acc)}
+.dlg-wrap.out{animation:dlg-fade .16s ease-in reverse forwards;pointer-events:none}
+@keyframes dlg-fade{from{opacity:0}}@keyframes dlg-pop{from{opacity:0;transform:scale(.9)}}@keyframes dlg-up{from{transform:translateY(100%)}}
+button.select{text-align:left}button.select::after{content:" ▾";color:var(--mut)}
+/* bảng chọn và menu chỉ trượt ra lúc mới mở */
+#app:not(.had-sheet) .sheet{animation:dlg-up .25s ease-out}#app:not(.had-drop) .drop{animation:dlg-fade .18s ease-out}
+/* phản hồi chạm */
+html,body{overscroll-behavior-y:none}
+button,summary,label.photo,label.opt,.nav,.dock{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{transition:transform .12s ease,filter .12s ease,background-color .18s,border-color .18s,opacity .18s}
+button:not(:disabled):not(.sheet-bg):active{filter:brightness(1.18)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.ripple{position:fixed;z-index:70;overflow:hidden;pointer-events:none}.ripple i{position:absolute;border-radius:50%;background:#fff;animation:ripple .45s ease-out forwards}
+@keyframes ripple{from{transform:scale(0);opacity:.28}to{transform:scale(1);opacity:0}}
+input[type=checkbox]{-webkit-appearance:none;appearance:none;width:52px;height:30px;min-height:30px;padding:0;margin:0;border-radius:30px;border:0;background:#444b66;position:relative;flex:none;cursor:pointer;transition:background .18s}
+input[type=checkbox]::after{content:"";position:absolute;width:24px;height:24px;border-radius:50%;background:#f3efe4;top:3px;left:3px;transition:left .18s}
+input[type=checkbox]:checked{background:var(--acc)}input[type=checkbox]:checked::after{left:25px}
+@media (prefers-reduced-motion:reduce){.dlg,.dlg-wrap,.sheet,.drop{animation:none!important}}
 </style>
 <link rel="stylesheet" href="fx.css">
 </head>
@@ -181,6 +206,7 @@ button,summary,label{-webkit-tap-highlight-color:transparent;touch-action:manipu
 <div id="sky" aria-hidden="true"></div>
 <main id="app"></main>
 <footer class="sign">✦ Design by <b>Nguyen Hung Anh</b> ✦</footer>
+<script src="dlg.js"></script>
 <script src="roles.js"></script>
 <script src="advise.js"></script>
 <script src="fx.js"></script>

@@ -528,6 +528,9 @@ app.addEventListener('click', e => {
 });
 let lastView = '';
 function render() {
+  // bảng chọn hoặc menu đang mở sẵn thì không chạy lại hiệu ứng
+  app.classList.toggle('had-sheet', !!app.querySelector('.sheet'));
+  app.classList.toggle('had-drop', !!app.querySelector('.drop'));
   const focus = document.activeElement?.id;
   const same = app.dataset.view === [overlay, S.phase, S.step, S.ri].join();
   const keep = q => [...app.querySelectorAll(q)];
@@ -572,7 +575,7 @@ const ACT = {
   },
   tdel(id) {
     const t = T.list.find(x => x.id === String(id));
-    if (!t || !confirm(`Xóa ${t.name}? Ván đang dở và lịch sử của bàn này sẽ mất.`)) return;
+    if (!t) return;
     T.list = T.list.filter(x => x !== t);
     if (!T.list.length) T.list.push({id:newId(), name:'Bàn 1'});
     if (T.cur === t.id) openTable(T.list[0]); else tsave();
@@ -588,7 +591,7 @@ const ACT = {
   manual() { S.players = S.names.map(n => newPlayer(n, '')); S.phase = 'assign'; },
   fill() {
     const free = villagers() - S.players.filter(p => p.role === 'dan').length;
-    if (S.players.filter(p => !p.role).length !== free) return alert('Hãy chọn đủ các vai đặc biệt trước.');
+    if (S.players.filter(p => !p.role).length !== free) return notify('Hãy chọn đủ các vai đặc biệt trước.');
     S.players.forEach(p => { if (!p.role) p.role = 'dan'; });
   },
   show() { shown = true; }, hide() { shown = false; S.ri++; },
@@ -614,8 +617,10 @@ const ACT = {
   cont() { proceed(); },
   shoot(v) {
     S.queue.shift();
+    const before = S.dead, note = S.msg;
     const dead = v === '' ? [] : kill(v, 'Thợ Săn bắn');
-    afterDeaths(dead, S.after, v === '' ? 'Thợ Săn không bắn ai.' : '');
+    // công bố cả Thợ Săn (đã chết trước đó) lẫn người bị bắn
+    afterDeaths([...new Set([...before, ...dead])], S.after, [note, v === '' ? 'Thợ Săn không bắn ai.' : ''].filter(Boolean).join(' '));
   },
   vote(i) { S.vote = S.vote === i ? null : i; },
   hang() {
@@ -650,7 +655,6 @@ const ACT = {
   stop() { stopTimer(); },
   edit(i) { edit = edit === i ? null : i; },
   gkill(i) {
-    if (!confirm(`Giết ${P(i).name}?`)) return;
     const dead = kill(i, 'quản trò xử lý');
     // đang trong đêm hoặc đang chờ Thợ Săn thì giữ nguyên màn hình
     if (S.phase !== 'day') return;
@@ -658,18 +662,25 @@ const ACT = {
   },
   revive(i) { P(i).alive = true; S.queue = S.queue.filter(x => x !== i); log(`Quản trò hồi sinh ${P(i).name}.`); },
   novote(i) { P(i).noVote = !P(i).noVote; },
-  force(n) { if (!confirm('Kết thúc ván?')) return; overlay = null; finish(['🌻 Phe Dân Làng thắng!', '🐺 Phe Ma Sói thắng!', '🎭 Phe thứ ba thắng!'][n]); },
+  force(n) { overlay = null; finish(['🌻 Phe Dân Làng thắng!', '🐺 Phe Ma Sói thắng!', '🎭 Phe thứ ba thắng!'][n]); },
   goon() { if (winner()) S.noAuto = true; if (S.after === 'night') startNight(); else { S.phase = 'day'; S.vote = null; } },
   undo() { if (hist.length) { S = JSON.parse(hist.pop()); stopTimer(); } },
-  quit() { if (confirm('Bỏ ván hiện tại và quay lại chọn người chơi?')) ACT.again(); },
+  quit() { ACT.again(); },
   again() { const {names, counts, elderRule} = S; S = {...fresh(), names, counts, elderRule};  peek = false; overlay = null; stopTimer(); }
 };
 
-app.addEventListener('click', e => {
+app.addEventListener('click', async e => {
   const b = e.target.closest('[data-a]');
   if (!b || b.disabled) return;
-  const v = b.dataset.v, a = b.dataset.a, before = JSON.stringify(S);
-  ACT[a](/^-?\d+$/.test(v) ? +v : v);
+  const v = b.dataset.v, a = b.dataset.a;
+  let arg = /^-?\d+$/.test(v) ? +v : v;
+  if (GUARD[a]) {
+    const answer = await GUARD[a](arg);
+    if (answer === null) return;
+    if (a === 'psave') arg = answer;
+  }
+  const before = JSON.stringify(S);
+  ACT[a](arg);
   // xem vai khi chuyền máy không đưa vào lịch sử, tránh quay lại lộ vai
   if (!['undo', 'show', 'hide', 'topen', 'tnew', 'tdel', 'tview'].includes(a)) remember(before);
   save(); render(); keepAwake();
@@ -692,10 +703,10 @@ app.addEventListener('click', async e => {
     try {
       const t = await navigator.clipboard.readText();
       box.value = [box.value.trim(), t.trim()].filter(Boolean).join('\n');
-    } catch (err) { box.focus(); alert('Máy không cho đọc bộ nhớ tạm. Hãy nhấn giữ vào ô nhập rồi chọn Dán.'); }
+    } catch (err) { await notify('Máy không cho đọc bộ nhớ tạm. Hãy nhấn giữ vào ô nhập rồi chọn Dán.'); box.focus(); }
   } else {
     try { await navigator.clipboard.writeText(S.names.join('\n')); b.textContent = '✓ Đã chép'; }
-    catch (err) { box.value = S.names.join('\n'); box.select(); alert('Hãy sao chép phần chữ đang được bôi đen.'); }
+    catch (err) { box.value = S.names.join('\n'); await notify('Hãy sao chép phần chữ đang được bôi đen.'); box.select(); }
   }
 });
 
@@ -718,6 +729,6 @@ document.addEventListener('change', async e => {
   const k = e.target.dataset.card, f = e.target.files?.[0];
   if (!k || !f) return;
   try { await setPhoto(k, await shrink(f)); redrawRole(k); }
-  catch (err) { alert('Không lưu được ảnh này. Hãy thử ảnh khác.'); }
+  catch (err) { notify('Không lưu được ảnh này. Hãy thử ảnh khác.'); }
 });
 loadPhotos().then(() => { if (Object.keys(PHOTOS).length) render(); }).catch(() => {});

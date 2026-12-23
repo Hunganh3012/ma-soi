@@ -11,7 +11,7 @@ const I = {
   save:'M4 7c0-4 16-4 16 0s-16 4-16 0zM4 7v10c0 4 16 4 16 0V7M4 12c0 4 16 4 16 0', home:'M3 11l9-8 9 8M6 9v11h12V9',
 };
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
-const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { alert('Bộ nhớ đầy, không lưu được.'); return false; } };
+const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { notify('Bộ nhớ đầy, không lưu được.'); return false; } };
 let ptab = 'paste', seat = null, from = null, amode = 'hand';
 
 const STEPS = ['Người chơi', 'Bộ vai trò', 'Xác nhận'];
@@ -101,14 +101,14 @@ Object.assign(ACT, {
   newgame() {
     // đang chơi dở thì mở bàn mới, không xóa ván cũ
     if (!['players', 'deck', 'assign', 'end'].includes(S.phase)) {
-      if (T.list.length >= MAXT) return alert('Đã đủ 10 bàn. Hãy xóa bớt một bàn.');
+      if (T.list.length >= MAXT) return notify('Đã đủ 10 bàn. Hãy xóa bớt một bàn.');
       ACT.tnew();
     } else reset();
     overlay = null; ptab = 'paste';
   },
   uselast() {
     const l = read('masoi-last'); if (!l) return;
-    if (!['players', 'deck', 'assign', 'end'].includes(S.phase)) { if (T.list.length >= MAXT) return alert('Đã đủ 10 bàn. Hãy xóa bớt một bàn.'); ACT.tnew(); }
+    if (!['players', 'deck', 'assign', 'end'].includes(S.phase)) { if (T.list.length >= MAXT) return notify('Đã đủ 10 bàn. Hãy xóa bớt một bàn.'); ACT.tnew(); }
     reset({names:[...l.names], counts:{...zero(), ...l.counts}, elderRule:l.elderRule, phase:'deck'}); overlay = null; q = team = '';
   },
   wback() {
@@ -120,10 +120,10 @@ Object.assign(ACT, {
   down(i) { [S.names[i], S.names[i + 1]] = [S.names[i + 1], S.names[i]]; },
   sortn() { S.names.sort((a, b) => a.localeCompare(b, 'vi')); },
   mixn() { S.names = shuffle([...S.names]); },
-  clearn() { if (confirm('Xóa hết người chơi trong danh sách?')) { S.names = []; S.counts = null; } },
+  clearn() { S.names = []; S.counts = null; },
   fillcount() {
     const n = Math.min(45, Math.floor(+document.getElementById('count').value));
-    if (!(n > 0)) return alert('Nhập số người, ví dụ 10.');
+    if (!(n > 0)) return notify('Nhập số người, ví dụ 10.');
     let k = 1; while (S.names.length < n) { const x = 'Người ' + k++; if (!S.names.includes(x)) S.names.push(x); }
     S.names.length = n; S.counts = null;
   },
@@ -136,18 +136,17 @@ Object.assign(ACT, {
   },
   seat(i) { seat = seat === i ? null : i; },
   give(r) { if (seat !== null) S.players[seat].role = r; const next = S.players.findIndex(p => !p.role); seat = r && next >= 0 ? next : null; },
-  psave() {
-    const name = prompt('Đặt tên cho bộ vai này:', `${S.names.length} người`); if (!name) return;
+  psave(name) {
     const list = read('masoi-presets') || []; list.unshift({name:name.slice(0, 40), counts:S.counts, elderRule:S.elderRule});
     write('masoi-presets', list.slice(0, 20));
   },
   puse(i) {
     const p = (read('masoi-presets') || [])[i]; if (!p) return;
-    if (!['players', 'deck', 'assign', 'end'].includes(S.phase)) return alert('Bàn này đang chơi dở. Hãy tạo ván mới trước.');
+    if (!['players', 'deck', 'assign', 'end'].includes(S.phase)) return notify('Bàn này đang chơi dở. Hãy tạo ván mới trước.');
     S.counts = {...zero(), ...p.counts}; S.elderRule = p.elderRule;
     S.phase = S.names.length >= 4 ? 'deck' : 'players'; overlay = null; q = team = '';
   },
-  pdel(i) { const list = read('masoi-presets') || []; if (confirm('Xóa bộ vai đã lưu này?')) { list.splice(i, 1); write('masoi-presets', list); } },
+  pdel(i) { const list = read('masoi-presets') || []; list.splice(i, 1); write('masoi-presets', list); },
   backup() {
     const data = {app:'masoi', v:1, items:{}};
     for (const k of [KEY, TKEY, 'masoi-presets', 'masoi-last']) { const v = localStorage.getItem(k); if (v) data.items[k] = v; }
@@ -180,10 +179,10 @@ app.addEventListener('change', async e => {
     const data = JSON.parse(await f.text()), keys = [KEY, TKEY, 'masoi-presets', 'masoi-last'];
     if (data.app !== 'masoi' || !data.items?.[KEY]) throw 0;
     keys.forEach(k => data.items[k] && JSON.parse(data.items[k]));
-    if (!confirm('Thay toàn bộ dữ liệu trên máy này bằng file sao lưu?')) return;
+    if (!await ask('Khôi phục dữ liệu?', 'Toàn bộ dữ liệu trên máy này sẽ được thay bằng file sao lưu.', 'Khôi phục')) return;
     keys.forEach(k => data.items[k] ? localStorage.setItem(k, data.items[k]) : localStorage.removeItem(k));
     location.reload();
-  } catch (err) { alert('File này không đúng định dạng sao lưu.'); }
+  } catch (err) { notify('File này không đúng định dạng sao lưu.'); }
 });
 
 overlay = 'home';

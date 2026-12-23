@@ -68,7 +68,7 @@ const run = {
       ${dock(`${backBtn()}${btn('cont', 'Tiếp tục ' + svg(I.right), 'main grow')}`)}`;
   },
   hunter() {
-    return `<div class="call"><div class="call-head">${medal('thosan')}<div><small>Trước khi chết</small><h2>Thợ Săn bắn</h2></div></div><blockquote>“${nm(S.queue[0])}, bạn muốn bắn ai?”</blockquote></div>
+    return `<div class="call"><div class="call-head">${medal('thosan')}<div><small>Trước khi chết</small><h2>Thợ Săn bắn</h2></div></div><blockquote>“${nm(S.queue[0])}, bạn muốn bắn ai?”</blockquote><p class="mut">${S.after === 'day' ? 'Muốn giữ bí mật vai: hỏi riêng Thợ Săn trước khi gọi làng dậy, rồi công bố các tên cùng một lúc.' : 'Thợ Săn bị loại giữa ban ngày nên bắn công khai trước cả làng.'}</p></div>
       ${picker('shoot', null)}${dock(`${backBtn()}${btn('shoot', 'Không bắn', 'main grow', '')}`)}`;
   },
   day() {
@@ -212,7 +212,6 @@ function nightSummary() {
 Object.assign(ACT, {
   hfilter(k) { hfilter = k; },
   hclear(id) {
-    if (!confirm('Xóa lịch sử ván đấu đang xem? Không lấy lại được.')) return;
     T.list.forEach(t => { if (!id || t.id === String(id)) t.games = []; });
     S.gameId = S.phase === 'end' ? null : S.gameId; tsave();
   },

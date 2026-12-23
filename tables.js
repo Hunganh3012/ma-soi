@@ -4,7 +4,7 @@ const TKEY = 'masoi-tables', MAXT = 10;
 let T;
 try { T = JSON.parse(localStorage.getItem(TKEY)); } catch (e) {}
 if (!T || !T.list?.length) T = {cur:'b1', list:[{id:'b1', name:'Bàn 1'}]};
-const tsave = () => { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) { alert('Bộ nhớ đầy, hãy xóa bớt bàn hoặc nhóm cũ.'); } };
+const tsave = () => { try { localStorage.setItem(TKEY, JSON.stringify(T)); } catch (e) { notify('Bộ nhớ đầy, hãy xóa bớt bàn cũ.'); } };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const day = x => new Date(x).toLocaleString('vi-VN', {day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit'});
 const curTable = () => T.list.find(t => t.id === T.cur) || T.list[0];
